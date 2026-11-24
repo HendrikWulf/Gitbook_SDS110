@@ -105,7 +105,7 @@ Each user’s data has been **aggregated into a single GeoPackage file**, contai
 * `004_116-39.gpkg` → user 004, median location around 116°E / 39°N
 * `158_121-31.gpkg` → user 158, median location around 121°E / 31°N
 
-Some users have more extensive data (covering many days), while others only cover short time periods. You may choose based on file size and geographic interest, which dataset to pick. You can download your data [here](https://drive.google.com/drive/folders/1X51iSXRHNutpkA8SJPNl1SAz2RyQmDnQ?usp=sharing). For this workflow, we use user `037_116-39.gpkg` (41 MB).&#x20;
+Some users have more extensive data (covering many days), while others only cover short time periods. You may choose based on file size and geographic interest, which dataset to pick. You can download your data [here](https://source.coop/giuz/sds110/lab_05). For this workflow, we use user `037_116-39.gpkg` (41 MB).&#x20;
 
 ***
 
