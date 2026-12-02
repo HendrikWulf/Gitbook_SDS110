@@ -271,133 +271,75 @@ This will create regularly spaced points along the river network.
 
 ### 5. Interpolate the water surface
 
-In this section, you will use the cleaned river elevation points to generate a continuous water surface that follows the river’s flow. This interpolated surface will later be subtracted from the original DEM to create the Relative Elevation Model (REM).
+Now turn the filtered river-elevation points into a continuous water-surface raster that covers the whole DEM extent. In Step 6 you will subtract this surface from the DEM to get the REM.
 
-In the Processing Toolbox, the following common interpolation method options are available: Inverse Distance Weighting (IDW) and Triangulated Irregular Network (TIN). With the SAGA Next Gen plugin, you can also explore Splines and Kriging (however, Kriging has long computational times).
+Test these methods and compare the results:
 
-_Inverse Distance Weighting (IDW)_
+* **TIN**: Triangular Irregular Networks
+* **IDW**: Inverse Distance Weighting
+* **RST**: Regularized Spline with Tension
 
-* A simple method that assumes points closer to each other have more similar values.
-* Tends to produce smooth surfaces, but can struggle with sharp breaks in terrain or irregular point spacing.
+<table><thead><tr><th width="90.6500244140625">Method</th><th width="218.0999755859375">Where to find it</th><th>Character of the surface</th></tr></thead><tbody><tr><td><strong>TIN</strong></td><td>Processing Toolbox → Interpolation → <em>TIN Interpolation</em></td><td>Keeps local detail, but can look angular</td></tr><tr><td><strong>IDW</strong></td><td>Processing Toolbox → Interpolation → <em>IDW Interpolation</em></td><td>Smooth, but can struggle with sharp breaks</td></tr><tr><td><strong>RST</strong></td><td>Processing Toolbox → GRASS → Vector (v.*) → <em>v.surf.rst</em></td><td>Fits a smooth, continuous surface; tension and smoothing control how stiff it is and how closely it follows the points</td></tr></tbody></table>
 
-_Triangulated Irregular Network (TIN)_
+#### Activate the GRASS provider
 
-* Creates a surface by connecting points into non-overlapping triangles.
-* Preserves local variations and edges, but may produce a more angular surface.
+GRASS GIS comes with the standard QGIS installers for Windows and macOS, so you don't need to download anything else.
 
-_Spline (Multilevel B-Spline)_
+1. Go to `Plugins → Manage and Install Plugins… → Installed` and tick _GRASS GIS provider_.
+2. Open the **Processing Toolbox** (Ctrl+Alt+T / Cmd+Alt+T) and search for `v.surf.rst`. It should appear under **GRASS → Vector (v.\*)**.
 
-* Fits a smooth surface through the input points using spline functions.
-* Captures gradual elevation changes well, but may slightly smooth small-scale floodplain features.
+> **GRASS doesn't show up?** Check that the plugin is ticked and restart QGIS. On Windows, make sure you installed QGIS with the standalone installer from qgis.org (it includes GRASS). On Linux, install GRASS GIS through your package manager.
 
-#### Installing SAGA Tools in QGIS (needed for Spline interpolation)
+#### TIN and IDW settings
 
-Since QGIS 3.30, SAGA tools are no longer included by default.\
-To use SAGA-based tools (e.g. spline interpolation, terrain analysis), you must follow these steps:
+* _Vector layer:_ your filtered point layer
+* _Interpolation attribute:_ the elevation field, then add the input with the green  <img src=".gitbook/assets/Screenshot 2025-06-13 at 16.10.52.png" alt="" data-size="line"> button
+* _Distance coefficient P_ (IDW only): default 2; test alternatives
+* _Extent:_ _Calculate from Layer_ → your original DEM
+* _Pixel size:_ the DEM's original resolution (or 100 m for a faster IDW test run)
+* _Interpolated:_ save as a `.tif` in your working directory
 
-{% stepper %}
-{% step %}
-**Install the&#x20;**_**Processing SAGA NextGen Provider**_**&#x20;plugin**
+#### RST settings (v.surf.rst)
 
-* Go to Plugins → Manage and Install Plugins
-* Search for “Processing SAGA NextGen Provider”
-* Install the plugin
-{% endstep %}
+* _Input points layer:_ your filtered point layer
+* _Name of the attribute column with values to be used for approximation:_ the elevation field. Don't leave this empty. Without a field, GRASS interpolates the feature IDs instead of the elevations.
+* _Tension parameter:_ start with the default 40, then test e.g. 10 and 100
+* _Smoothing parameter:_ start with the default 0.1, then test e.g. 0, 1 and 5
+* _Maximum / minimum number of points in a segment:_ keep the defaults
+* _Advanced Parameters:_
+  * GRASS GIS region extent: click … → _Calculate from Layer_ → your original DEM
+  * _GRASS GIS region cellsize:_ the DEM's original resolution (if you leave 0, GRASS chooses the cell size)
+* _Interpolated RST:_ _Save to File…_ → e.g. `Water_surface_RST.tif` in your working directory
+* _All other outputs_ (slope, aspect, curvatures, deviations, …): set to `Skip Output`. You only need the interpolated surface.
 
-{% step %}
-**Download SAGA GIS**
+> **What do tension and smoothing do?**
+>
+> * **Tension** controls how stiff the surface is. With _low_ tension it behaves like a stiff steel plate: very smooth, but it can overshoot and create bumps or dips between and beyond the points. With _high_ tension it behaves like a rubber membrane: it follows the points more locally and gets closer to linear interpolation.
+> * **Smoothing** controls how exactly the surface passes through the points. _0_ forces the surface through every point. _Higher_ values let it deviate from single points, which filters out noise in the sampled DEM values (vegetation, bridges, sampling errors).
+> * Your points only lie along the river line, so everything far out on the floodplain is extrapolated. Check the edges of the result for unrealistic rises or drops, and compare the value range (Layer Properties → Information or Histogram) with your input points.
 
-* Visit: [https://sourceforge.net/projects/saga-gis/files/](https://sourceforge.net/projects/saga-gis/files/)
-* Download SAGA the latest version (9.11 or newer) for your operating system
-* Unzip the downloaded folder to a location you can easily find (e.g. `Documents/GIS/SAGA/`)
-{% endstep %}
-
-{% step %}
-**Link SAGA to QGIS**
-
-1. In QGIS, go to Settings → Options
-2. Open the Processing tab
-3. Select Providers
-4. Expand SAGANG (SAGA NextGen)
-5. Set the SAGA folder path to the unzipped SAGA directory\
-   (the folder containing the SAGA binaries: win: `saga_cmd.exe`, mac: `saga_cmd`)
-
-<figure><img src=".gitbook/assets/Screenshot 2025-12-26 at 21.52.45 (1).png" alt=""><figcaption><p>Example of a SAGA folder path on a Mac: <code>your_path/SAGA.app/contents/MacOS</code> </p></figcaption></figure>
-
-<figure><img src=".gitbook/assets/Screenshot 2025-12-26 at 13.08.07.png" alt=""><figcaption><p>Example of a SAGA folder path on Windows: <code>your_path/saga-9.11.0_msw/saga-9.11.0_msw</code><br><br><br></p></figcaption></figure>
-
-Click OK and restart QGIS (if needed).
-
-<details>
-
-<summary><strong>macOS: Allow QGIS to Access SAGA</strong></summary>
-
-On macOS, Apple uses a security system called Gatekeeper.\
-Because SAGA GIS is an open-source scientific tool and not signed by an “identified Apple developer”, macOS may block it by default.
-
-You may see this warning:
-
-> **“Apple could not verify ‘SAGA.app’ is free of malware.”**
-
-<figure><img src=".gitbook/assets/Screenshot 2025-12-24 at 09.30.26.png" alt="" width="248"><figcaption></figcaption></figure>
-
-This does not mean the software is unsafe. It simply means Apple has not certified it.
-
-To allow SAGA on macOS follow these steps:
-
-1. Double-click `SAGA.app` once
-   * The warning message appears
-   * Click **Done**
-2. Open Apple menu → System Settings
-3. Go to Privacy & Security
-4. Scroll down to the Security section
-5.  You should see a message like:
-
-    > “SAGA.app was blocked from use because it is not from an identified developer.”
-6. Click Open Anyway
-7. Confirm by clicking Open
-8. Enter your administrator password if requested
-
-</details>
-{% endstep %}
-{% endstepper %}
-
-#### **Run the Interpolation Methods**
-
-Use **TIN** and **IDW** with the following general settings:
-
-* _Input point layer_: your filtered elevation point layer
-* _Interpolation attribute_: the field containing the elevation values
-* Add the chosen inputs to the interpolation by clicking the green + symbol (<img src=".gitbook/assets/Screenshot 2025-06-13 at 16.10.52.png" alt="" data-size="line">)
-* _Distance coefficient P:_ For IDW, test different settings next to the default value 2.
-* _Extent_: calculate from your original DEM layer
-* _Pixel size:_ Original; For IDW you can use a coarser resolution (e.g., 100 m) to speed up processing
-* _Output raster_: save the .tif file to your working directory
-
-Use **Multilevel B-Spline** with the following general settings:
-
-* _Points_: your filtered elevation point layer
-* _Attribute_: the field containing the elevation values
-* _Extent_: calculate from your original DEM layer
-* _Cellsize:_ Original spatial resolution of the DEM
-* Maximum Level: Explore different levels (min:1, max: 14) with different smoothing levels
-* _Target Grid_: save the .sdat file to your working directory
-
-{% hint style="success" %}
-**Reflection**: Based on your visual comparison and the spatial structure of the river, which interpolation method (TIN, IDW or Spline) produced a more realistic and continuous water surface for your river section?\
-Consider smoothness, continuity, artifacts, and how well the surface follows the river’s flow.
+{% hint style="info" %}
+**Tip:** With a large extent and a fine cell size, v.surf.rst can take several minutes. Test parameters with a 100 m cell size first, then run the final version at the DEM resolution, or resample as described below.
 {% endhint %}
 
-#### **Resample the IDW Output (Optional)**
+#### Optional: resample to the DEM resolution
 
-If you chose a coarse pixel size (e.g., 100 m) to speed up processing:
+If you ran IDW or RST with a coarser cell size, resample the result so it matches the DEM:
 
-* Go to `Raster > Projections > Warp (Reproject)`
-* Resample the interpolated surface to match your original DEM resolution (e.g., 5 m)
-* Set the _resampling method_ to `Bilinear`
-* Save the output with a clear name (e.g., `Water_surface_IDW_10m.tif`)
+* `Raster → Projections → Warp (Reproject)`
+* _Resampling method:_ Bilinear
+* _Output file resolution in target georeferenced units:_ the DEM's resolution
+* _Georeferenced extents of output file:_ _Calculate from Layer_ → your original DEM, so both grids line up
+* _Reprojected:_ e.g. `Water_surface_IDW_30m.tif` (use your actual resolution in the name)
 
 <figure><img src=".gitbook/assets/Screenshot 2025-12-27 at 14.53.40.png" alt=""><figcaption><p>Hillshade image of the water surface interpolation. Which interpolation method was applied here?</p></figcaption></figure>
+
+{% hint style="success" %}
+**Reflection**:
+
+* Which method produced the most realistic, continuous water surface for your river section? Consider smoothness, continuity, artifacts and flow direction.
+* How did changing the tension and smoothing parameters change the RST surface?
+{% endhint %}
 
 ### 6. Create and style the REM
 
