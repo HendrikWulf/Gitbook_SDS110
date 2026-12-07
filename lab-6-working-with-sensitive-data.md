@@ -180,11 +180,28 @@ In this step, you will analyze where the person in your GPS dataset likely lives
 
 #### Add Basemaps
 
-* In your Layers panel Add Groups (<img src=".gitbook/assets/Screenshot 2025-07-02 at 10.19.45.png" alt="" data-size="line">) for _Street_ and _Satellite Basemaps_&#x20;
-* Populate the Street Basemaps group with _OpenSteetMap, CartoDB Dark Matter & Positron, and Google Streets_.
-  * Note that _Google Streets_ is [obfuscated](https://medium.com/@anastasia.bizyayeva/every-map-of-china-is-wrong-bc2bce145db2) in China, but it provides additional English labels over _OpenStreetMap_.
-  * As an alternative, you can use the [Beijing Map](https://web.beijingmap.cn/) from Baidu, which has English labels as well.
-* Populate the Satellite Basemaps group with _Google Satellite_, _ESRI Satellite_, and _Bing Aerial_.
+* In your _Layers_ panel, create two groups: _Street Basemaps_ and _Satellite Basemaps_.
+* Populate the _Street Basemaps_ group with _OpenStreetMap_, _CartoDB Dark Matter_ and _Positron_.
+* Populate the _Satellite Basemaps_ group with _Google Satellite_, _ESRI Satellite_ and _Bing Aerial_.
+
+**English labels**
+
+To add an OpenStreetMap-based basemap with English labels:
+
+1. Create a free API key at the [Tracestrack Console](https://console.tracestrack.com/).
+2. From the left menu, select the [Raster Map Explorer](https://console.tracestrack.com/explorer) and set the language to English.
+3. Copy the resulting URL with your API key from below
+4. In the QGIS _Browser_ panel, right-click on _XYZ Tiles_ and select _New Connection_.
+5.  Name it _Tracestrack English_ and enter the following URL, replacing `YOUR_API_KEY` with your key:
+
+    `https://tile.tracestrack.com/en/{z}/{x}/{y}.png?key=YOUR_API_KEY`
+6. Add the basemap.
+
+Alternatively, use the [Tracestrack Map Explorer](https://console.tracestrack.com/explorer) as an online reference.
+
+{% hint style="warning" %}
+**Note:** Some basemaps, such as Google Streets, are [spatially shifted](https://medium.com/@anastasia.bizyayeva/every-map-of-china-is-wrong-bc2bce145db2) in China due to the GCJ-02 coordinate system. OpenStreetMap-based basemaps do not apply this offset. Always check the spatial alignment before interpreting your GPS tracks.
+{% endhint %}
 
 ***
 
